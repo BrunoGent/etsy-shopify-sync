@@ -23,6 +23,8 @@ Etsy's API hides buyer emails, but your own Orders page in Shop Manager shows th
    ```
    `--missing` always lists the next 25 highest-spending customers without an email. Another Etsy account with the same name and postcode counts as having one.
 
+The extension is named **BeeMine Email Collector** and uses the BeeMine bee as its icon (`icons/`). After changing the name or icon, open `chrome://extensions` and press the reload arrow on it.
+
 If nothing is captured, press F12 -> Console on the Etsy tab and look for `[BeeMine email capture]`. A "not saved" warning means the listener is not running; the page retries by itself. An "extension was reloaded" warning means press F5.
 
 - **Inactive emails:** when Etsy shows "Inactive email" for a buyer (deleted account, no usable address), the extension records that order in `inactive_emails`, and `--missing` skips those customers so the list only shows people you can still get an email for.

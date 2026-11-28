@@ -1,15 +1,38 @@
 {
   "manifest_version": 3,
-  "name": "Etsy order email capture (local)",
+  "name": "BeeMine Email Collector",
   "version": "1.0",
   "description": "Reads buyer emails already shown on your Etsy Orders page and saves them to a listener on this PC. Makes no requests to Etsy.",
-  "host_permissions": ["http://127.0.0.1:8765/*"],
-  "background": { "service_worker": "background.js" },
+  "host_permissions": [
+    "http://127.0.0.1:8765/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
-      "matches": ["https://www.etsy.com/your/orders/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://www.etsy.com/your/orders/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "BeeMine Email Collector",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  }
 }
