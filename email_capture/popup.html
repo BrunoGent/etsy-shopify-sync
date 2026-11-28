@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { font: 14px system-ui, sans-serif; width: 270px; margin: 12px; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  #state { padding: 8px 10px; border-radius: 6px; background: #eee; margin-bottom: 8px; }
+  #state.ok { background: #d9f2d9; }
+  #state.bad { background: #fbdcdc; }
+  button { padding: 5px 12px; margin-right: 6px; }
+  small { color: #555; display: block; margin-top: 8px; }
+</style>
+<h1>BeeMine Email Collector</h1>
+<div id="state">Checking...</div>
+<button id="toggle" hidden></button>
+<small>Now browse your Etsy Orders page. Emails already shown there are saved on this PC only.</small>
+<script src="popup.js"></script>

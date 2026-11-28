@@ -26,3 +26,8 @@ __pycache__/
 
 # Claude Code local settings
 .claude/
+
+# Email extension helper (hold local paths / process id)
+email_capture/native_host.bat
+email_capture/native_host_manifest.json
+email_capture/listener.pid

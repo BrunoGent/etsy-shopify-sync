@@ -12,6 +12,7 @@ Emails are for fulfilment and customer service. Do not use them for marketing wi
 """
 import argparse
 import json
+import os
 import re
 import sqlite3
 from contextlib import closing
@@ -19,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import sync
 
-HOST, PORT = "127.0.0.1", 8765
+HOST, PORT = "127.0.0.1", int(os.environ.get("BEEMINE_LISTENER_PORT", "8765"))   # the env var is for tests only
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MAX_BODY = 1_000_000
 # Orders that were really sold: everything except cancelled / fully refunded ones.
