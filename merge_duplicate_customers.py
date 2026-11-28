@@ -208,8 +208,13 @@ def main():
         print("Reading customers of every imported order from Shopify...")
         groups = read_records()
         plans, skipped = plan_merges(groups)
+        # Different surnames = gifts to different people, not duplicates: counted, never listed.
+        gifts = [s for s in skipped if s[1] == "different surnames"]
+        skipped = [s for s in skipped if s[1] != "different surnames"]
         n_dups = sum(len(p["merge"]) for p in plans)
         print(f"{len(groups)} Etsy buyers; {len(plans) + len(skipped)} are split across several customer records.")
+        if gifts:
+            print(f"Ignored: {len(gifts)} buyer(s) whose orders went to people with different surnames (gifts, not duplicates).")
         print(f"Can be merged safely: {len(plans)} buyers ({n_dups} duplicate records). Left for you to check by hand: {len(skipped)}.\n")
     for p in plans:
         keep = p["keep"]
