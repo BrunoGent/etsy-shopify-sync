@@ -2010,6 +2010,37 @@ def find_combinable_orders():
     return [g for g in groups.values() if len(g) > 1]
 
 
+def combine_label_status(group):
+    """Reads each order's tracking from Shopify and says whether the combined parcel is set up safely.
+    Returns (text, colour). Read-only; any problem just says it could not check."""
+    codes = {}
+    try:
+        for rid, shopify_id, _n, _i in group:
+            sid = _numeric_id(shopify_id)
+            if not sid:
+                return "Could not check the labels (no Shopify order ID).", "yellow"
+            url = f"https://{SHOPIFY_SHOP_URL}/admin/api/{SHOPIFY_API_VERSION}/orders/{sid}.json"
+            resp = shopify_request("GET", url, params={"fields": "id,fulfillments"})
+            if resp.status_code != 200:
+                return f"Could not check the labels (Shopify said {resp.status_code}).", "yellow"
+            parcels = collect_parcels(resp.json().get("order") or {})
+            # spaces and case do not matter: 'YD 0623 2260 1GB' is 'YD062322601GB'
+            codes[rid] = {"".join(c.split()).upper() for c, _co in parcels}
+    except Exception as e:
+        return f"Could not check the labels ({e}).", "yellow"
+    have = {r: c for r, c in codes.items() if c}
+    missing = [r for r, c in codes.items() if not c]
+    if not have:
+        return "NEXT: buy ONE label on one of these orders.", "yellow"
+    if missing:
+        names = ", ".join(f"#{r}" for r in missing)
+        return f"NEXT: add the same tracking number to {names} (fulfil it in Shopify; no second label).", "yellow"
+    if len({frozenset(c) for c in have.values()}) > 1:
+        return "CHECK: the orders have DIFFERENT tracking numbers. Were two labels bought? Only one should be used.", "red"
+    shown = ", ".join(sorted(next(iter(have.values()))))
+    return f"OK: every order has the same tracking number ({shown}). Nothing more to do until it is sent to Etsy.", "green"
+
+
 def report_combinable_orders(dry_run=False):
     """Tags and lists open orders that could go in one parcel with one label (postage is free on every
     order, so the second order needs no extra postage). A reminder only: nothing is combined automatically."""
@@ -2026,6 +2057,8 @@ def report_combinable_orders(dry_run=False):
         for rid, shopify_id, _name, items in group:
             first = (items.splitlines() or [""])[0][:48]
             print(f"      Etsy #{rid}  {first}")
+        status, colour = combine_label_status(group)
+        print("      " + paint(status, colour))
         if not dry_run:
             for rid, shopify_id, _name, _items in group:
                 sid = _numeric_id(shopify_id)
