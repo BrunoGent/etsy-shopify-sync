@@ -2038,37 +2038,43 @@ def combine_label_status(group):
     if len({frozenset(c) for c in have.values()}) > 1:
         return "CHECK: the orders have DIFFERENT tracking numbers. Were two labels bought? Only one should be used.", "red"
     shown = ", ".join(sorted(next(iter(have.values()))))
-    return f"OK: every order has the same tracking number ({shown}). Nothing more to do until it is sent to Etsy.", "green"
+    return f"OK, same tracking on both ({shown}).", "green"
 
 
 def report_combinable_orders(dry_run=False):
     """Tags and lists open orders that could go in one parcel with one label (postage is free on every
-    order, so the second order needs no extra postage). A reminder only: nothing is combined automatically."""
+    order, so the second order needs no extra postage). A reminder only: nothing is combined automatically.
+    Pairs that are already set up (same tracking on every order) get one green line; a yellow box appears
+    only when something is left to do."""
     groups = find_combinable_orders()
     if not groups:
         return
+    checked = [(g, *combine_label_status(g)) for g in groups]
+    for group, _status, _colour in checked:
+        if dry_run:
+            continue
+        for rid, shopify_id, _name, _items in group:
+            sid = _numeric_id(shopify_id)
+            if not sid:
+                continue
+            others = ", ".join(f"#{r}" for r, *_ in group if r != rid)
+            add_shopify_order_tag(sid, COMBINE_TAG)
+            add_shopify_order_tag(sid, f"{COMBINE_TAG} with {others}")
+    todo = [c for c in checked if c[2] != "green"]
+    if not todo:
+        print()
+        for group, status, colour in checked:
+            ids = " + ".join(f"#{r}" for r, *_ in group)
+            print(paint(f"COMBINE: {group[0][2]}, {ids}: {status}", colour))
+        return
     line = "=" * 74
-    print("\n" + paint(line, "yellow"))
-    print(paint(f"  COMBINE: {len(groups)} customer(s) with more than one open order to the same address", "yellow"))
-    print("  Buy ONE label, put both orders in the parcel, then give the same tracking number to both.")
     print()
-    for group in groups:
-        print(f"    {group[0][2]}")
-        for rid, shopify_id, _name, items in group:
-            first = (items.splitlines() or [""])[0][:48]
-            print(f"      Etsy #{rid}  {first}")
-        status, colour = combine_label_status(group)
+    print(paint(line, "yellow"))
+    print(paint(f"  COMBINE: {len(checked)} customer(s) with more than one open order to the same address", "yellow"))
+    for group, status, colour in checked:
+        ids = " + ".join(f"#{r}" for r, *_ in group)
+        print(f"    {group[0][2]}: {ids}")
         print("      " + paint(status, colour))
-        if not dry_run:
-            for rid, shopify_id, _name, _items in group:
-                sid = _numeric_id(shopify_id)
-                if not sid:
-                    continue
-                others = ", ".join(f"#{r}" for r, *_ in group if r != rid)
-                add_shopify_order_tag(sid, COMBINE_TAG)
-                add_shopify_order_tag(sid, f"{COMBINE_TAG} with {others}")
-    print()
-    print("  (Tagged 'Combine' in Shopify. Listed until they are dispatched on Etsy.)")
     print(paint(line, "yellow"))
 
 
