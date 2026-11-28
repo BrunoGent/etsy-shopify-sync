@@ -25,6 +25,16 @@ Etsy's API hides buyer emails, but your own Orders page in Shop Manager shows th
 
 The extension is named **BeeMine Email Collector** and uses the BeeMine bee as its icon (`icons/`). After changing the name or icon, open `chrome://extensions` and press the reload arrow on it.
 
+## Start the listener from the toolbar icon (optional, one-time setup)
+
+Clicking the BeeMine bee can start the listener for you, so you do not need the Beemine window or a terminal.
+
+1. Remove the old extension in `chrome://extensions`, then **Load unpacked** on this `email_capture` folder again. (The extension now has a fixed ID, so Chrome treats it as new.)
+2. Run once: `python email_capture/install_native_host.py`. It writes only to your own Windows user: `native_host.bat` and `native_host_manifest.json` in this folder (git-ignored) and one registry value, `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.beemine.email_listener`. Only this extension may use it. Undo with `python email_capture/install_native_host.py --uninstall`.
+3. Click the bee. The popup starts the listener in the background (or says it is already running) and has a **Stop** button. Stop only works for a listener the icon started; one started from the Beemine window is closed there.
+
+The helper (`native_host.py`) can do three things only: report status, start `email_server.py`, stop the listener it started. If you move the folder or change Python, run the install script again.
+
 If nothing is captured, press F12 -> Console on the Etsy tab and look for `[BeeMine email capture]`. A "not saved" warning means the listener is not running; the page retries by itself. An "extension was reloaded" warning means press F5.
 
 - **Inactive emails:** when Etsy shows "Inactive email" for a buyer (deleted account, no usable address), the extension records that order in `inactive_emails`, and `--missing` skips those customers so the list only shows people you can still get an email for.
