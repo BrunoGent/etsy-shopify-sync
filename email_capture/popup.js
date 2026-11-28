@@ -12,6 +12,13 @@ function ask(action) {
   });
 }
 
+function showCount() {
+  chrome.storage.session.get({ saved: 0 }, ({ saved }) => {
+    document.getElementById("count").textContent = saved ? `${saved} new email(s) saved this session.` : "No new emails saved yet this session.";
+  });
+}
+showCount();
+
 function show(text, cls) { state.textContent = text; state.className = cls || ""; }
 
 async function showRunning() {

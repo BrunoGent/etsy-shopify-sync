@@ -54,8 +54,8 @@ def clean_id(value):
 
 
 def store(items):
-    """Save a list of {order_id, buyer_id, email, name}. Returns how many rows were valid."""
-    saved = 0
+    """Save a list of {order_id, buyer_id, email, name}. Returns (rows saved, orders with an email not seen before)."""
+    saved = new = 0
     with closing(sqlite3.connect(sync.DB_PATH)) as conn:
         for item in items:
             if not isinstance(item, dict):
@@ -74,6 +74,8 @@ def store(items):
             if not EMAIL_RE.match(email) or len(email) > 254:
                 continue
             if order_id:
+                if not conn.execute("SELECT 1 FROM etsy_emails WHERE receipt_id = ? AND email <> ''", (order_id,)).fetchone():
+                    new += 1
                 conn.execute(
                     "INSERT INTO etsy_emails (receipt_id, email) VALUES (?, ?) "
                     "ON CONFLICT(receipt_id) DO UPDATE SET email = excluded.email, updated_at = CURRENT_TIMESTAMP",
@@ -87,7 +89,7 @@ def store(items):
                     (buyer_id, email, name))
                 saved += 1 if not order_id else 0
         conn.commit()
-    return saved
+    return saved, new
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -116,9 +118,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._reply(400)
         except (ValueError, TypeError):
             return self._reply(400)
-        saved = store(items)
-        print(f"Captured {saved} email(s) from {len(items)} order(s).")
-        self._reply(200, json.dumps({"saved": saved}).encode())
+        saved, new = store(items)
+        print(f"Captured {saved} email(s) from {len(items)} order(s) ({new} new).")
+        self._reply(200, json.dumps({"saved": saved, "new": new}).encode())
 
     def do_GET(self):
         self._reply(200, b'{"ok": true}') if self.path == "/ping" else self._reply(404)

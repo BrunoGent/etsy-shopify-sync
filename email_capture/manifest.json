@@ -38,6 +38,7 @@
   },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwbp+1n8AOLzmJdYZ4bavndX0abhK4hTRAxPbTKFl7TzVN7Er544bfQWNYfj/9C1FgWbdPQERQ/3K0lboeeHoHvudzRGPA6y5t6inXZAZTNwWIk4lFfofCbTl3HHS7G/O6AFgvzfKZOtjHxraNn4jXmDro0tTqo6C8g9iF3VIDJFKNGpxGQ+TaGXASnyBsc0cZSJjr3TbwTDje2PcMF0Q7ykea78UuHifa7svx4Am5wy+LfO4avexMCKQ15dCRGywQvlC4hQ3Tgls4fNGym7oY+4/2uOG2h7ChkoCwzppshGHOfPvj5Gu1nljQXRDF72he5HGfqyaLagTAh0G76wCVwIDAQAB",
   "permissions": [
-    "nativeMessaging"
+    "nativeMessaging",
+    "storage"
   ]
 }

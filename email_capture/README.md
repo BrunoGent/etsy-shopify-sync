@@ -33,6 +33,8 @@ Clicking the BeeMine bee can start the listener for you, so you do not need the 
 2. Run once: `python email_capture/install_native_host.py`. It writes only to your own Windows user: `native_host.bat` and `native_host_manifest.json` in this folder (git-ignored) and one registry value, `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.beemine.email_listener`. Only this extension may use it. Undo with `python email_capture/install_native_host.py --uninstall`.
 3. Click the bee. The popup starts the listener in the background (or says it is already running) and has a **Stop** button. Stop only works for a listener the icon started; one started from the Beemine window is closed there.
 
+The icon also shows a green badge with how many NEW emails were saved since Chrome started (re-visiting an order already saved does not add to it); the popup repeats the number. After updating, restart the listener so it reports new emails too.
+
 The helper (`native_host.py`) can do three things only: report status, start `email_server.py`, stop the listener it started. If you move the folder or change Python, run the install script again.
 
 If nothing is captured, press F12 -> Console on the Etsy tab and look for `[BeeMine email capture]`. A "not saved" warning means the listener is not running; the page retries by itself. An "extension was reloaded" warning means press F5.
