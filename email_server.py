@@ -3,7 +3,7 @@
     python email_server.py            # listens on 127.0.0.1:8765 until you close it
     python email_server.py --stats    # show how many emails are stored, then exit
 
-The extension (folder email_capture/) reads buyer emails that Etsy already shows on the Orders
+The extension (folder email_collector/) reads buyer emails that Etsy already shows on the Orders
 page you have open, and posts them here. Nothing is sent to Etsy. The listener only accepts
 connections from this PC, only from the extension (not from web pages), and writes to orders.db:
   - etsy_emails (receipt_id -> email): the table sync.py already reads when it imports an order

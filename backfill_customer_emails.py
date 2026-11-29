@@ -2,7 +2,7 @@
 
 The normal sync only fills in emails on OPEN orders. Customers on older, dispatched orders were created
 before the email was known, so they show "No email address provided". This adds the email we captured
-(from the Etsy Orders pages via email_capture/) to those customers.
+(from the Etsy Orders pages via email_collector/) to those customers.
 
     python backfill_customer_emails.py                 # rehearsal: reads Shopify, changes nothing
     python backfill_customer_emails.py --apply --limit 25    # change the first 25 customers only

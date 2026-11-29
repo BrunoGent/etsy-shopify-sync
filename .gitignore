@@ -28,6 +28,6 @@ __pycache__/
 .claude/
 
 # Email extension helper (hold local paths / process id)
-email_capture/native_host.bat
-email_capture/native_host_manifest.json
-email_capture/listener.pid
+email_collector/native_host.bat
+email_collector/native_host_manifest.json
+email_collector/listener.pid

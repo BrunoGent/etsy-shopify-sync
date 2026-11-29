@@ -2,7 +2,7 @@
 
 The old OrderBridge tool created Shopify customers with a made-up address such as
 etsy-4179416659@placeholder.orderbridge.app (4179416659 = the Etsy order number). Those addresses go nowhere.
-Where the email capture (email_capture/) has since saved the buyer's real email, this puts it on the customer.
+Where the email capture (email_collector/) has since saved the buyer's real email, this puts it on the customer.
 
     python replace_placeholder_emails.py                 # rehearsal: reads Shopify, changes nothing
     python replace_placeholder_emails.py --apply --limit 10   # change the first 10 customers

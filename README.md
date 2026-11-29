@@ -66,9 +66,9 @@ Everything is recorded in `orders.db` (SQLite), one row per Etsy order: status, 
 
 Etsy's API does not provide buyer email addresses, so the email column starts empty. Nothing in the sync needs it.
 
-**Optional: capture buyer emails as you browse (`email_server.py` + `email_capture/`).** Etsy shows the buyer's email on your own Orders page. The Chrome extension in `email_capture/` reads what is already on the page you have open and sends it to a listener on your own PC. It makes no requests to Etsy and does not click or visit anything; it only sees pages you open yourself.
-1. Start the listener: either click the BeeMine bee in Chrome's toolbar (after the one-time `python email_capture/install_native_host.py`, see `email_capture/README.md`), or run `python email_server.py` / use the Beemine window's "Start the email listener" (it says so if it is already running). It only accepts connections from this PC and only from the extension.
-2. In Chrome: `chrome://extensions` -> Developer mode -> Load unpacked -> choose the `email_capture` folder.
+**Optional: capture buyer emails as you browse (`email_server.py` + `email_collector/`).** Etsy shows the buyer's email on your own Orders page. The Chrome extension in `email_collector/` reads what is already on the page you have open and sends it to a listener on your own PC. It makes no requests to Etsy and does not click or visit anything; it only sees pages you open yourself.
+1. Start the listener: either click the BeeMine bee in Chrome's toolbar (after the one-time `python email_collector/install_native_host.py`, see `email_collector/README.md`), or run `python email_server.py` / use the Beemine window's "Start the email listener" (it says so if it is already running). It only accepts connections from this PC and only from the extension.
+2. In Chrome: `chrome://extensions` -> Developer mode -> Load unpacked -> choose the `email_collector` folder.
 3. Open Etsy -> Orders. Each page you view (use the 50-per-page setting) is captured. `python email_server.py --stats` shows the totals, and `python email_server.py --missing` lists the next 25 highest-spending customers who still have no email (always 25, so the list refills as you capture) (search each name in Orders to capture it; Etsy only lists about the last two months of orders, so older buyers need that search).
 4. After changing the extension, click its reload arrow on `chrome://extensions` and refresh (F5) the Etsy tab. Search results are captured too (the page rebuilds without reloading; the extension rescans every few seconds and retries if the listener was not running). Press F12 -> Console on the Etsy tab to see `[BeeMine email capture] saved N order(s)`.
 
@@ -136,7 +136,7 @@ Every script in this folder. "Changes anything?" says what it can alter. Every t
 | `sync.py` | The program behind those three; every option is listed below | Depends on options | `--dry-run` |
 | `backfill_orders.py` | Download your whole Etsy order history into `orders.db` | Only `orders.db` (reads Etsy) | `--dry-run` |
 | `reports.py` | Sales summary, best sellers, repeat customers, CSV export | No (reads `orders.db`; `--export` writes a file) | none needed |
-| `email_server.py` + `email_capture/` | Saves buyer emails shown on your Etsy Orders pages | Only `orders.db` | `--stats` |
+| `email_server.py` + `email_collector/` | Saves buyer emails shown on your Etsy Orders pages | Only `orders.db` | `--stats` |
 | `backfill_customer_emails.py` | One-off: add captured emails to Shopify customers of dispatched orders | Yes: Shopify customers | run it with no options |
 | `replace_placeholder_emails.py` | One-off: replace OrderBridge's made-up emails with real captured ones | Yes: Shopify customers | run it with no options |
 | `merge_duplicate_customers.py` | Merge a repeat buyer's duplicate Shopify customers (`--placeholders`: OrderBridge ones) | Yes: Shopify customers, **cannot be undone** | run it with no options |
@@ -350,7 +350,7 @@ Postage upgrades are detected from the name of the Etsy shipping upgrade the buy
 | `merge_duplicate_customers.py --placeholders` | Instead merges an OrderBridge placeholder customer into the customer that already holds that buyer's real email (same surname and postcode). Same rehearsal-first rules (`--apply`, `--limit N`); merging cannot be undone |
 | `replace_placeholder_emails.py` | One-off: replaces the made-up `etsy-<number>@placeholder.orderbridge.app` emails that the old OrderBridge tool put on Shopify customers with the buyer's real captured email. Rehearsal by default; `--apply`, `--limit N`. Customers only; never touches marketing consent; skips subscribed customers |
 | `reports.py` | Reports and CSV export |
-| `email_server.py`, `email_capture/` (own README) | Optional: local listener and Chrome extension that save buyer emails shown on your Etsy Orders pages |
+| `email_server.py`, `email_collector/` (own README) | Optional: local listener and Chrome extension that save buyer emails shown on your Etsy Orders pages |
 | `auth.py` | One-time Etsy sign-in |
 | `push_all_tracking.py` | Old name for the tracking sync; now just calls `sync.py --tracking-only` |
 | `run_sync_orders.bat`, `run_tracking.bat` | Double-click shortcuts for Windows |

@@ -2,11 +2,11 @@
 
 Etsy's API hides buyer emails, but your own Orders page in Shop Manager shows them. This pair saves the ones you see, so you can later link Etsy customers to Shopify customers.
 
-- **`email_capture/`** (this folder): a small Chrome extension. It only reads the Orders page you already have open (the normal list and search results). It makes no requests to Etsy, clicks nothing and changes nothing on the page.
+- **`email_collector/`** (this folder): a small Chrome extension. It only reads the Orders page you already have open (the normal list and search results). It makes no requests to Etsy, clicks nothing and changes nothing on the page.
 - **`../email_server.py`**: a listener on `127.0.0.1:8765`. It accepts connections from this PC only, and only from the extension (web pages are refused). It saves to `orders.db`.
 
 ## Setup (once)
-1. In Chrome open `chrome://extensions`, switch on **Developer mode**, click **Load unpacked** and choose this `email_capture` folder.
+1. In Chrome open `chrome://extensions`, switch on **Developer mode**, click **Load unpacked** and choose this `email_collector` folder.
 2. After any change to the extension, click its reload arrow there and press F5 on the Etsy tab.
 
 ## Use
@@ -29,8 +29,8 @@ The extension is named **BeeMine Email Collector** and uses the BeeMine bee as i
 
 Clicking the BeeMine bee can start the listener for you, so you do not need the Beemine window or a terminal.
 
-1. Remove the old extension in `chrome://extensions`, then **Load unpacked** on this `email_capture` folder again. (The extension now has a fixed ID, so Chrome treats it as new.)
-2. Run once: `python email_capture/install_native_host.py`. It writes only to your own Windows user: `native_host.bat` and `native_host_manifest.json` in this folder (git-ignored) and one registry value, `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.beemine.email_listener`. Only this extension may use it. Undo with `python email_capture/install_native_host.py --uninstall`.
+1. In `chrome://extensions` (Developer mode on) click **Load unpacked** and choose this `email_collector` folder. Chrome gives an unpacked extension an ID based on the folder's full path, so do not move or rename the folder; if you ever do, run the install script again and load it again. (Do not add a `key` to `manifest.json` and do not load the same extension from two different folders: Chrome then keeps two records and stops showing it after a restart.)
+2. Run once: `python email_collector/install_native_host.py`. It writes only to your own Windows user: `native_host.bat` and `native_host_manifest.json` in this folder (git-ignored) and one registry value, `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.beemine.email_listener`. Only this extension may use it. Undo with `python email_collector/install_native_host.py --uninstall`.
 3. Click the bee. The popup starts the listener in the background (or says it is already running) and has a **Stop** button. Stop only works for a listener the icon started; one started from the Beemine window is closed there.
 
 The icon also shows a green badge with how many NEW emails were saved since Chrome started (re-visiting an order already saved does not add to it); the popup repeats the number. After updating, restart the listener so it reports new emails too.

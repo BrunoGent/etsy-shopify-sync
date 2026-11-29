@@ -4,7 +4,7 @@ r"""One-time setup so the BeeMine Email Collector extension can start the listen
     python install_native_host.py --uninstall  # remove it again
 
 It writes two things:
-  1. email_capture/native_host.bat and email_capture/native_host_manifest.json (this folder; git-ignored, they hold paths)
+  1. email_collector/native_host.bat and email_collector/native_host_manifest.json (this folder; git-ignored, they hold paths)
   2. one registry value: HKEY_CURRENT_USER\Software\Google\Chrome\NativeMessagingHosts\com.beemine.email_listener
      pointing at that manifest. Only this extension (its fixed ID) is allowed to use it.
 """
@@ -15,7 +15,17 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 NAME = "com.beemine.email_listener"
-EXTENSION_ID = "mkjglipokkgpheelelghhnhbmehojdhe"
+
+
+def extension_id(folder):
+    """The ID Chrome gives an unpacked extension: it comes from the folder's full path (sha256, letters a-p).
+    So if this folder is ever moved or renamed, the ID changes: run this installer again and Load unpacked again."""
+    import hashlib
+    digest = hashlib.sha256(str(folder).encode("utf-16-le")).hexdigest()[:32]
+    return "".join(chr(ord("a") + int(c, 16)) for c in digest)
+
+
+EXTENSION_ID = extension_id(HERE)
 KEY = rf"Software\Google\Chrome\NativeMessagingHosts\{NAME}"
 BAT = HERE / "native_host.bat"
 MANIFEST = HERE / "native_host_manifest.json"
