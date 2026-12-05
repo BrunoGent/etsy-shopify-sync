@@ -31,3 +31,6 @@ __pycache__/
 email_collector/native_host.bat
 email_collector/native_host_manifest.json
 email_collector/listener.pid
+
+# Activity report workbooks (totals only, but not for a public repo)
+reports/

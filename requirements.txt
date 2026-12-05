@@ -1,2 +1,3 @@
 requests
 python-dotenv
+openpyxl  # only for activity_report.py (Excel report)
