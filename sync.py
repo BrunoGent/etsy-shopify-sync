@@ -12,6 +12,16 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 from dotenv import load_dotenv, set_key
 
+# Use IPv4 only. On some home connections IPv6 to api.etsy.com never answers (the run
+# then hangs for minutes or times out) while IPv4 is fine. Set the environment variable USE_IPV6=1 to undo.
+if os.environ.get("USE_IPV6") != "1":
+    try:
+        import socket
+        import urllib3.util.connection as _urllib3_connection
+        _urllib3_connection.allowed_gai_family = lambda: socket.AF_INET
+    except Exception:
+        pass
+
 ENV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
 load_dotenv(ENV_PATH)
 
