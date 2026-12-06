@@ -23,10 +23,9 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 import sync
+from sku_types import CANDLE_TYPES, TYPES, classify, parse_line
 
 SOLD = "status NOT IN ('CANCELLED', 'CANCELLED_AFTER_IMPORT') AND order_date IS NOT NULL"
-ITEM_LINE = re.compile(r"^(\d+)x (.*?)(?: \[(.*?)\])?(?: \((.*)\))?$")
-PACK_SIZE = re.compile(r"Units(?: in pack)?: (\d+)")
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 MONEY = '£#,##0'
@@ -60,6 +59,18 @@ def load_orders():
             "lines": items or "", "buyer": key if (uid or name) else None,
         })
     return orders
+
+
+def save_workbook(wb, path):
+    """Saves the workbook; if that file is open in Excel (locked), saves a copy with the time in the name."""
+    try:
+        wb.save(path)
+    except PermissionError:
+        root, ext = os.path.splitext(path)
+        path = f"{root} {datetime.now():%H%M%S}{ext}"
+        print("The report file is open in Excel, so this one gets a new name.")
+        wb.save(path)
+    return path
 
 
 def style_header(ws, row, ncols, start_col=1):
@@ -289,17 +300,19 @@ def sheet_products(wb, orders, years):
     ws["A1"] = "Best sellers by year: packs sold and pieces (a pack of 20 counts as 20 pieces where the pack size is known)"
     ws["A1"].font = Font(bold=True, size=14)
     per = {y: (Counter(), Counter()) for y in years}
+    by_type = Counter()
     for o in orders:
         packs, pieces = per[o["dt"].year]
         for line in o["lines"].splitlines():
-            m = ITEM_LINE.match(line.strip())
-            if not m:
+            parsed = parse_line(line)
+            if not parsed:
                 continue
-            qty, title, sku, options = int(m.group(1)), m.group(2), m.group(3), m.group(4) or ""
+            qty, title, sku, options = parsed
+            kind, pack, _ = classify(sku, title, options)
             key = sku or title[:40]
-            size = PACK_SIZE.search(options)
             packs[key] += qty
-            pieces[key] += qty * (int(size.group(1)) if size else 1)
+            pieces[key] += qty * pack
+            by_type[(kind, o["dt"].year)] += qty * pack
     col = 1
     for y in years:
         packs, pieces = per[y]
@@ -308,6 +321,22 @@ def sheet_products(wb, orders, years):
                   [None, '#,##0', '#,##0'], start_col=col)
         widths(ws, {get_column_letter(col): 22})
         col += 4
+
+    ts = wb.create_sheet("Pieces by type", wb.index(ws))
+    ts["A1"] = "Pieces ordered per year by type (a '20 TL' pack counts as 20 tealights)"
+    ts["A1"].font = Font(bold=True, size=14)
+    rows = [[name] + [by_type.get((name, y), 0) for y in years] for name, _ in TYPES]
+    rows.append(["All candles"] + [sum(by_type.get((name, y), 0) for name in CANDLE_TYPES) for y in years])
+    last = put_table(ts, 3, ["Type"] + [str(y) for y in years], rows, [None] + ['#,##0'] * len(years))
+    for c in range(1, len(years) + 2):
+        ts.cell(row=last, column=c).font = Font(bold=True)
+    widths(ts, {"A": 34})
+    chart = BarChart()
+    chart.title, chart.width, chart.height = "Candles ordered per year", 20, 10
+    chart.add_data(Reference(ts, min_col=1, max_col=len(years) + 1, min_row=last), from_rows=True, titles_from_data=True)
+    chart.set_categories(Reference(ts, min_col=2, max_col=len(years) + 1, min_row=3))
+    chart.y_axis.delete = chart.x_axis.delete = False
+    ts.add_chart(chart, "A" + str(last + 3))
 
 
 def sheet_mix(wb, orders, years):
@@ -341,7 +370,7 @@ def sheet_notes(wb, today, n):
         "Order times are as stored in the database; weeks are ISO weeks (week 1 = the week with the first Thursday).",
         "Returning buyer = bought in an earlier year (matched by Etsy buyer id, else name + postcode).",
         "Priority postage = Tracked 24 / First Class upgrades. Dispatch speed uses the shipped date Etsy recorded; the newest month looks fast because only orders already sent are in it.",
-        "Pieces on 'Products by year' use the 'Units in pack' option; items without it count as 1 piece per pack.",
+        "Pieces are worked out from the SKU ('20 TL' = 20 tealights), else from the title and pack option (sku_types.py).",
         "",
         "This file has totals only, no names, emails or addresses. It is saved in the reports folder, which Git ignores.",
         "Rebuild it any time: python activity_report.py.",
@@ -379,7 +408,7 @@ def main(argv=None):
             if isinstance(ch, LineChart):
                 for ser in ch.series:
                     ser.smooth = False
-    wb.save(out)
+    out = save_workbook(wb, out)
     print(f"Saved {len(orders):,} orders' worth of totals to {out}")
     if not args.no_open and hasattr(os, "startfile"):
         os.startfile(out)

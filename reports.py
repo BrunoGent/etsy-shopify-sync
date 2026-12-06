@@ -15,11 +15,10 @@ from collections import Counter, defaultdict
 from contextlib import closing
 
 import sync
+from sku_types import classify, parse_line
 
 # Orders that were really sold: everything except cancelled / fully refunded ones.
 SOLD = "status NOT IN ('CANCELLED', 'CANCELLED_AFTER_IMPORT') AND order_date IS NOT NULL"
-ITEM_LINE = re.compile(r"^(\d+)x (.*?)(?: \[(.*?)\])?(?: \((.*)\))?$")
-PACK_SIZE = re.compile(r"Units(?: in pack)?: (\d+)")
 
 
 def query(sql, params=()):
@@ -67,14 +66,13 @@ def top_products(limit):
     packs, pieces, orders, names = Counter(), Counter(), Counter(), {}
     for (items,) in query(f"SELECT items FROM synced_orders WHERE {SOLD} AND items IS NOT NULL"):
         for line in items.splitlines():
-            m = ITEM_LINE.match(line.strip())
-            if not m:
+            parsed = parse_line(line)
+            if not parsed:
                 continue
-            qty, title, sku, options = int(m.group(1)), m.group(2), m.group(3), m.group(4) or ""
+            qty, title, sku, options = parsed
             key = sku or title
-            size = PACK_SIZE.search(options)
             packs[key] += qty
-            pieces[key] += qty * (int(size.group(1)) if size else 1)
+            pieces[key] += qty * classify(sku, title, options)[1]
             orders[key] += 1
             names[key] = title
     print(f"\n=== Top {limit} products by packs sold (grouped by SKU) ===")
