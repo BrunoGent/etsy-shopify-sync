@@ -28,6 +28,7 @@ RULES = [(re.compile(p, re.I), t, pack) for p, t, pack in [
     (r"^(?P<n>\d+) TL$", "Tealights (tins)", None),
     (r"^(?P<n>\d+) Refill$", "Tealight refills", None),
     (r"^(?P<n>\d+) .+ TL$", "Scented tealights", None),
+    (r"^(?P<n>\d+) TL .+$", "Scented tealights", None),          # website spelling: "6 TL van"
     (r"^VN \(wholesale\)$", "Votives", 1),
     (r"^(?P<n>\d+) V[A-Z]$", "Votives", None),
     (r"^(?P<n>\d+) Beehive$", "Beehive candles", None),
@@ -64,13 +65,17 @@ def classify(sku, title="", options=""):
     found = PACK_OPTION.search(options or "")
     pack = int(found.group(1)) if found else 1
     low = (title or "").lower()
+    ebay = re.search(r"\[([^\]]*),(\d+)\]\s*$", low)             # eBay puts the choice in the title: "[unscented,6]"
+    if ebay and not found:
+        found, pack = ebay, int(ebay.group(2))
     if "coloured" in low and "taper" in low:
         size = re.search(r"/\s*(\d+)\s*$", options or "")      # Shopify variant "Bright Pink / 4"
         return "Coloured dipped", int(size.group(1)) if size else pack, "title"
     if low.startswith("hand dipped candles"):                    # the old listing (2021-22): no SKU, no size
         return "Dipped (size not recorded)", pack, "title"
     if "tealight" in low or "tea light" in low:
-        kind = "Scented tealights" if "scented" in low else "Tealights (tins)"
+        plain = "scented" not in low or (ebay and "unscented" in ebay.group(1))
+        kind = "Tealights (tins)" if plain else "Scented tealights"
         if not found:
             n = re.search(r"\b(\d+)\s*(?:x\s*)?(?:tea ?lights?)|\bx\s*(\d+)\b", low)
             pack = int(n.group(1) or n.group(2)) if n else 1

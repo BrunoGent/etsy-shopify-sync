@@ -63,6 +63,7 @@ Everything is recorded in `orders.db` (SQLite), one row per Etsy order: status, 
 - `python sync.py --only-receipt 4246519963 [--force-dispatch] [--dry-run]` sends the tracking to Etsy for that one order only.
 - `python reports.py` prints sales by year and month, best-selling products (packs sold and total pieces, e.g. 10 packs of 20 tealights = 200 pieces), top customers by spend, and repeat customers. `--top N` sets the list length.
 - `python reports.py --export orders.csv` saves every order to a spreadsheet file.
+- `python recent.py` prints the last 3 days in the command line: each day and then the total, with orders, takings, average order and candles against the same weekdays a year earlier (today is compared up to the same time of day), and pieces by item named as in a batch summary, with the pack breakdown. `python recent.py 5` (last 5 days), `python recent.py yesterday`, `python recent.py 2026-11-27 2026-11-30`.
 - `python short_term_report.py` makes the daily / weekly Excel report: last full day, this week, last 7 and 28 days, each against the period before, the same weekdays 52 weeks earlier (so Saturdays meet Saturdays) and a 3-year typical; day-by-day and 13-week charts; pieces ordered by type (a `20 TL` pack counts as 20 tealights); channels; and a list of every order of the last 14 days (no names). `--as-of YYYY-MM-DD` looks back, `--no-open` stops it opening.
 - `python activity_report.py` makes an Excel workbook with charts of how orders flow through the year and over the years: by year, month by month, the shape of the year (each month, one line per year), week by week, day and hour, dispatch speed, best sellers per year, and the order mix (priority, gift, Northern Ireland). It holds totals only (no names or addresses) and is saved in the `reports` folder (ignored by Git). Needs `pip install openpyxl`. `--no-open` stops it opening.
 
@@ -138,6 +139,7 @@ Every script in this folder. "Changes anything?" says what it can alter. Every t
 | `sync.py` | The program behind those three; every option is listed below | Depends on options | `--dry-run` |
 | `backfill_orders.py` | Download your whole Etsy order history into `orders.db` | Only `orders.db` (reads Etsy) | `--dry-run` |
 | `reports.py` | Sales summary, best sellers, repeat customers, CSV export | No (reads `orders.db`; `--export` writes a file) | none needed |
+| `recent.py` | Last few days printed in the command line, with last year | No (reads `orders.db`) | `5`, `yesterday`, `2026-12-01`, two dates |
 | `short_term_report.py` | Daily / weekly Excel report with fair comparisons and piece totals | No (reads `orders.db`; writes a file in `reports\`) | `--as-of`, `--no-open`, `--out FILE.xlsx` |
 | `activity_report.py` | Excel workbook with charts: orders and takings by year, month, week, weekday and hour; dispatch speed; best sellers | No (reads `orders.db`; writes a file in `reports\`) | `--no-open`, `--out FILE.xlsx` |
 | `email_server.py` + `email_collector/` | Saves buyer emails shown on your Etsy Orders pages | Only `orders.db` | `--stats` |
@@ -355,6 +357,7 @@ Postage upgrades are detected from the name of the Etsy shipping upgrade the buy
 | `replace_placeholder_emails.py` | One-off: replaces the made-up `etsy-<number>@placeholder.orderbridge.app` emails that the old OrderBridge tool put on Shopify customers with the buyer's real captured email. Rehearsal by default; `--apply`, `--limit N`. Customers only; never touches marketing consent; skips subscribed customers |
 | `reports.py` | Reports and CSV export |
 | `activity_report.py` | Excel activity report with charts |
+| `recent.py`, `test_recent.py` | Quick command-line view of the last days, with tests |
 | `short_term_report.py` | Daily / weekly report |
 | `sku_types.py`, `test_sku_types.py` | SKU to product type and piece count, used by the reports, with tests |
 | `email_server.py`, `email_collector/` (own README) | Optional: local listener and Chrome extension that save buyer emails shown on your Etsy Orders pages |

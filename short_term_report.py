@@ -42,7 +42,8 @@ def make_order(day, channel, number, total, priority, lines):
     items = []
     for qty, title, sku, options in lines:
         kind, pack, how = classify(sku, title, options)
-        items.append({"sku": sku or title[:40], "qty": qty, "kind": kind, "pieces": qty * pack, "how": how})
+        items.append({"sku": sku or title[:40], "qty": qty, "kind": kind, "pieces": qty * pack, "how": how,
+                      "raw_sku": sku, "title": title, "options": options})
     return {"dt": day, "day": day.date(), "channel": channel, "number": number, "total": total or 0.0,
             "priority": priority, "items": items,
             "candles": sum(i["pieces"] for i in items if i["kind"] in CANDLE_TYPES)}

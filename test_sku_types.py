@@ -22,6 +22,7 @@ class Classify(unittest.TestCase):
         self.check("30 Refill", "Tealight refills", 30)
         self.check("20  Red TL", "Scented tealights", 20)
         self.check("12 Jas TL", "Scented tealights", 12)
+        self.check("6 TL van", "Scented tealights", 6)
         self.check("6 dip 2cm", "Dipped 2 cm", 6)
         self.check("6 2cm", "Dipped 2 cm", 6)
         self.check("10 1.5cm", "Dipped 1.5 cm", 10)
@@ -39,6 +40,7 @@ class Classify(unittest.TestCase):
         self.check("", "Coloured dipped", 4, title="Coloured Beeswax Taper Candles", options="Bright Pink / 4")
         self.check("", "Tealights (tins)", 50, title="50 tealights sent")
         self.check("", "Votives", 4, title="Pure beeswax votive", options="Product: 4 Votive candles")
+        self.check("", "Tealights (tins)", 6, title="Handmade scented tealights[Unscented,6]")
         self.check("", "Other", 1, title="Gift voucher")
 
 
