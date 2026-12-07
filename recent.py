@@ -202,9 +202,8 @@ def main(argv=None, now=None):
     if not orders:
         print("No orders in the database yet. Run: python backfill_orders.py")
         return 1
-    print(f"Newest order in the record: {max(o['dt'] for o in orders):%a %d %b %H:%M}. "
-          "
-Run Sync orders first if that looks old.")
+    print(f"Newest order in the record: {max(o['dt'] for o in orders):%a %d %b %H:%M}.")
+    print("Run Sync orders first if that looks old.")
 
     period, matching = [], []
     for day in days:
