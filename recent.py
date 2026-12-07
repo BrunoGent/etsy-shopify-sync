@@ -5,7 +5,7 @@
     python recent.py 5                        # the last 5 days
     python recent.py yesterday
     python recent.py 2026-12-01               # that day
-    python recent.py 2026-11-27 2026-11-30    # those days
+    python recent.py 2026-11-27 2026-11-30    # those days (27/11/2026 works too)
 
 Each day, then the total of the days. Items are counted in pieces and named as in the Candle Batch Summary
 (a "20 TL" pack is 20 tealights). "Last year" is the same weekdays 52 weeks earlier, Etsy only (the only
@@ -14,12 +14,14 @@ Reads orders.db read-only.
 """
 import argparse
 import re
+import textwrap
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 from short_term_report import YEAR, load_orders, totals
 
 MAX_DAYS = 62
+PACKS_WIDTH = 17          # the whole table then fits about 70 characters, as in the Beemine output panel
 LABELS = {"green": "Dark forest green", "pink": "Bright pink", "wine": "Wine purple", "mix": "Mix of colours",
           "jas": "Jasmine", "van": "Vanilla", "lav": "Lavender"}
 VOTIVES = {"VN": "Votive Natural", "VC": "Votive Citronella", "VV": "Votive Vanilla", "VJ": "Votive Jasmine"}
@@ -99,6 +101,17 @@ def packs_text(packs):
     return " | ".join(f"{count} x {size}" for size, count in sorted(packs.items(), reverse=True))
 
 
+def packs_lines(packs, width=PACKS_WIDTH):
+    """The breakdown cut into short lines, so a narrow window does not break it in the middle."""
+    lines = []
+    for part in filter(None, packs_text(packs).split(" | ")):
+        if lines and len(lines[-1]) + 3 + len(part) <= width:
+            lines[-1] += " | " + part
+        else:
+            lines.append(part)
+    return lines or [""]
+
+
 def change(now, before):
     return f"{(now - before) / before:+.0%}" if before else "-"
 
@@ -108,10 +121,10 @@ def report(title, now, last, last_label):
     etsy = [o for o in now if o["channel"] == "Etsy"]
     a, e, ly = totals(now), totals(etsy), totals(last)
     print()
-    print("=" * 78)
+    print("=" * 68)
     print(title)
-    print(f"  Compared with: {last_label}")
-    print("=" * 78)
+    print(textwrap.fill(f"Compared with: {last_label}", 68, initial_indent="  ", subsequent_indent="    "))
+    print("=" * 68)
     print(f"  {'':<14}{'All':>10}{'Etsy':>10}{'Last year':>12}{'Etsy change':>14}")
     for name, key, fmt in (("Orders", "orders", "{:,.0f}"), ("Takings", "takings", "£{:,.0f}"),
                            ("Average order", "average", "£{:,.2f}"), ("Candles", "candles", "{:,.0f}")):
@@ -129,7 +142,7 @@ def report(title, now, last, last_label):
     if not every and not before:
         return
     print()
-    print(f"  {'Pieces ordered':<30}{'All':>6}{'Etsy':>7}{'Last yr':>9}   Packs (all)")
+    print(f"  {'Pieces ordered':<28}{'All':>6}{'Etsy':>6}{'Last yr':>8}  Packs (all)")
     for group in GROUPS:
         names = [k for k in set(every) | set(before) if k[0] == group]
         if not names:
@@ -137,13 +150,20 @@ def report(title, now, last, last_label):
         names.sort(key=lambda k: (k[1] != "Dip 2cm", -every.get(k, [0])[0], -before.get(k, [0])[0], k[1]))
         sums = [sum(table.get(k, [0])[0] for k in names) for table in (every, mine, before)]
         if group in GROUP_TOTALS:
-            print(f"  {group:<30}{sums[0]:>6,}{sums[1]:>7,}{sums[2]:>9,}")
+            print(f"  {group:<28}{sums[0]:>6,}{sums[1]:>6,}{sums[2]:>8,}")
         else:
             print(f"  {group}")
         for k in names:
-            packs = packs_text(every[k][1]) if k in every else ""
-            print(f"    {k[1][:28]:<28}{every.get(k, [0])[0]:>6,}{mine.get(k, [0])[0]:>7,}"
-                  f"{before.get(k, [0])[0]:>9,}   {packs}".rstrip())
+            packs = packs_lines(every[k][1] if k in every else Counter())
+            print(f"    {k[1][:26]:<26}{every.get(k, [0])[0]:>6,}{mine.get(k, [0])[0]:>6,}"
+                  f"{before.get(k, [0])[0]:>8,}  {packs[0]}".rstrip())
+            for more in packs[1:]:
+                print(" " * 52 + more)
+
+
+def parse_date(text):
+    """2026-11-27 or, as typed in the UK, 27/11/2026."""
+    return datetime.strptime(text, "%d/%m/%Y" if "/" in text else "%Y-%m-%d").date()
 
 
 def parse_days(words, today):
@@ -155,7 +175,7 @@ def parse_days(words, today):
         start, end = today - timedelta(days=count - 1), today
     else:
         named = {"today": today, "yesterday": today - timedelta(days=1)}
-        dates = [named.get(w.lower()) or datetime.strptime(w, "%Y-%m-%d").date() for w in words]
+        dates = [named.get(w.lower()) or parse_date(w) for w in words]
         if len(dates) > 2:
             raise ValueError("give one date, or a first and a last date")
         start, end = min(dates), max(dates)
@@ -170,7 +190,7 @@ def main(argv=None, now=None):
     ap = argparse.ArgumentParser(description="Orders of the last few days, printed here.",
                                  epilog="Examples: recent.py | recent.py 5 | recent.py yesterday | "
                                         "recent.py 2026-11-27 2026-11-30")
-    ap.add_argument("days", nargs="*", help="Number of days up to today (default 3), a date, or two dates (YYYY-MM-DD).")
+    ap.add_argument("days", nargs="*", help="Number of days up to today (default 3), a date, or two dates (YYYY-MM-DD or DD/MM/YYYY).")
     args = ap.parse_args(argv)
     now = now or datetime.now(timezone.utc).replace(tzinfo=None)      # order times are stored in UTC
     today = date.today()
@@ -183,7 +203,8 @@ def main(argv=None, now=None):
         print("No orders in the database yet. Run: python backfill_orders.py")
         return 1
     print(f"Newest order in the record: {max(o['dt'] for o in orders):%a %d %b %H:%M}. "
-          "Run Sync orders first if that looks old.")
+          "
+Run Sync orders first if that looks old.")
 
     period, matching = [], []
     for day in days:

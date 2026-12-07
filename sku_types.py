@@ -84,5 +84,6 @@ def classify(sku, title="", options=""):
     elif "pillar" in low:
         kind = "Pillar candles"
     else:
-        return "Other", pack, "unknown"
+        # In "[White,8]" the number is a pack size for candles only (a toothbrush holder's 8 is not).
+        return "Other", 1 if found is ebay and ebay else pack, "unknown"
     return kind, pack, "title"

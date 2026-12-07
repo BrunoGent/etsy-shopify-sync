@@ -34,6 +34,9 @@ class Days(unittest.TestCase):
         self.assertEqual(recent.parse_days(["yesterday"], self.today), [date(2026, 12, 6)])
         self.assertEqual(len(recent.parse_days(["2026-11-30", "2026-11-27"], self.today)), 4)
 
+    def test_uk_dates(self):
+        self.assertEqual(recent.parse_days(["05/12/2026"], self.today), [date(2026, 12, 5)])
+
     def test_bad(self):
         for words in (["0"], ["2027-01-01"], ["soon"]):
             with self.assertRaises(ValueError, msg=words):

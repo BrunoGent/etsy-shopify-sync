@@ -42,6 +42,7 @@ class Classify(unittest.TestCase):
         self.check("", "Votives", 4, title="Pure beeswax votive", options="Product: 4 Votive candles")
         self.check("", "Tealights (tins)", 6, title="Handmade scented tealights[Unscented,6]")
         self.check("", "Other", 1, title="Gift voucher")
+        self.check("", "Other", 1, title="Wall mount holder[White,8]")
 
 
 if __name__ == "__main__":
