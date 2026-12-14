@@ -15,6 +15,9 @@ Safeguards (anything that does not pass is counted and left alone):
   * Already a Shopify customer with that email: skipped.
   * Any of the buyer's imported orders already has a Shopify customer: skipped (an OrderBridge placeholder
     record is for replace_placeholder_emails.py, a split record for merge_duplicate_customers.py).
+    Shopify only lets the app see orders from the last 60 days, so older ones cannot be checked this way.
+  * A Shopify customer with the same surname and postcode but another email: skipped as a probable duplicate
+    (listed in the rehearsal for you to look at by hand).
   * Cancelled orders are ignored. Safe to run again: added customers are found by email and skipped.
   * Every customer added is logged to logs/etsy_customers_added_<time>.json (Shopify ids only, no emails).
 To undo: filter Customers in Shopify by the tag "Etsy customer" (customers with no orders) and delete them.
@@ -37,7 +40,7 @@ BATCH = 100
 CUSTOMERS_QUERY = """
 query($cursor: String) {
   customers(first: 250, after: $cursor) {
-    nodes { defaultEmailAddress { emailAddress } }
+    nodes { lastName defaultEmailAddress { emailAddress } defaultAddress { zip } }
     pageInfo { hasNextPage endCursor }
   }
 }"""
@@ -74,16 +77,24 @@ def load_buyers():
     return buyers
 
 
-def shopify_emails():
-    seen, cursor = set(), None
+def norm_zip(z):
+    return "".join(str(z or "").split()).upper()
+
+
+def shopify_customers():
+    """-> (set of emails, {(surname, postcode): [emails]}) of every Shopify customer."""
+    seen, by_place, cursor = set(), {}, None
     for _ in range(400):                                          # up to 100,000 customers
         page = sync.shopify_graphql(CUSTOMERS_QUERY, {"cursor": cursor})["customers"]
         for node in page["nodes"]:
             addr = ((node.get("defaultEmailAddress") or {}).get("emailAddress") or "").strip().lower()
             if addr:
                 seen.add(addr)
+            place = ((node.get("lastName") or "").strip().lower(), norm_zip((node.get("defaultAddress") or {}).get("zip")))
+            if place[0] and place[1]:
+                by_place.setdefault(place, []).append(addr)
         if not page["pageInfo"]["hasNextPage"]:
-            return seen
+            return seen, by_place
         cursor = page["pageInfo"]["endCursor"]
     raise Exception("More customers than expected: stopping rather than guessing.")
 
@@ -99,9 +110,11 @@ def orders_with_customer(order_ids):
     return out
 
 
-def plan(buyers, existing):
-    """-> (to add [(buyer id, record)], counts of the ones left alone)."""
-    left = {"no email": 0, "not a real email": 0, "already in Shopify by email": 0, "already has an imported order": 0}
+def plan(buyers, existing, by_place=None):
+    """-> (to add [(buyer id, record)], counts of the ones left alone, probable duplicates [record])."""
+    left = {"no email": 0, "not a real email": 0, "already in Shopify by email": 0,
+            "same surname and postcode as a customer with another email": 0, "already has an imported order": 0}
+    probable = []
     candidates = []
     for uid, b in buyers.items():
         email = b.get("email")
@@ -111,6 +124,10 @@ def plan(buyers, existing):
             left["not a real email"] += 1
         elif email in existing:
             left["already in Shopify by email"] += 1
+        elif by_place and (split_name(b.get("name"))[1].split(" ")[-1].lower() if split_name(b.get("name"))[1] else "",
+                           norm_zip(b.get("zip"))) in by_place:
+            left["same surname and postcode as a customer with another email"] += 1
+            probable.append(b)
         else:
             candidates.append((uid, b))
     probe = sorted({o for _, b in candidates for o in b["orders"]})
@@ -121,7 +138,7 @@ def plan(buyers, existing):
             left["already has an imported order"] += 1
         else:
             todo.append((uid, b))
-    return todo, left
+    return todo, left, probable
 
 
 def split_name(full):
@@ -163,13 +180,19 @@ def main(argv=None):
     buyers = load_buyers()
     print(f"{len(buyers)} Etsy buyers in the order record.")
     print("Reading the Shopify customers...")
-    existing = shopify_emails()
-    todo, left = plan(buyers, existing)
+    existing, by_place = shopify_customers()
+    todo, left, probable = plan(buyers, existing, by_place)
     print(f"\nCan be added: {len(todo)} buyers (a known email, not yet a customer).")
     for reason, n in left.items():
         print(f"  left alone, {reason}: {n}")
     if not args.apply:
-        print("\nExamples (name, town; no emails shown):")
+        if probable:
+            print("\nProbably already customers under another email (look at these by hand):")
+            for b in probable[:10]:
+                print(f"  {b.get('name', '?')}, {b.get('city', '')}")
+            if len(probable) > 10:
+                print(f"  ... and {len(probable) - 10} more")
+        print("\nExamples of the ones to add (name, town; no emails shown):")
         for _, b in todo[:8]:
             print(f"  {b.get('name', '?')}, {b.get('city', '')}")
         print("\nRehearsal only: nothing was changed. To add one first: python add_etsy_customers.py --apply --limit 1")

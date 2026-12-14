@@ -13,10 +13,19 @@ class Plan(unittest.TestCase):
         buyers = {"1": {"email": "a@x.co.uk", "orders": ["10"]}, "2": {"orders": []},
                   "3": {"email": "etsy-123@placeholder.orderbridge.app", "orders": []},
                   "4": {"email": "known@x.com", "orders": []}, "5": {"email": "b@x.com", "orders": ["50"]}}
-        todo, left = self.run_plan(buyers, existing={"known@x.com"}, owned={"50"})
+        todo, left, _ = self.run_plan(buyers, existing={"known@x.com"}, owned={"50"})
         self.assertEqual([uid for uid, _ in todo], ["1"])
         self.assertEqual(left, {"no email": 1, "not a real email": 1, "already in Shopify by email": 1,
+                                "same surname and postcode as a customer with another email": 0,
                                 "already has an imported order": 1})
+
+    def test_same_surname_and_postcode_is_a_probable_duplicate(self):
+        buyers = {"1": {"email": "new@x.com", "name": "Ann Smith", "zip": "BH1 1AA", "orders": []},
+                  "2": {"email": "other@x.com", "name": "Bob Jones", "zip": "BH1 1AB", "orders": []}}
+        with mock.patch.object(a, "orders_with_customer", return_value=set()):
+            todo, left, probable = a.plan(buyers, set(), {("smith", "BH11AA"): ["old@x.com"]})
+        self.assertEqual([uid for uid, _ in todo], ["2"])
+        self.assertEqual(len(probable), 1)
 
 
 class Input(unittest.TestCase):
