@@ -2,6 +2,7 @@
 
     python email_server.py            # listens on 127.0.0.1:8765 until you close it
     python email_server.py --stats    # show how many emails are stored, then exit
+    python email_server.py --missing 25 [--newest]   # who still has no email: biggest spenders, or newest buyers first
 
 The extension (folder email_collector/) reads buyer emails that Etsy already shows on the Orders
 page you have open, and posts them here. Nothing is sent to Etsy. The listener only accepts
@@ -138,8 +139,9 @@ def stats():
     print(f"Orders with an email: {orders:,}; buyers with an email: {buyers:,} of about {total:,} known buyers.")
 
 
-def missing(limit):
-    """The highest-spending customers who still have no email stored (always N of them)."""
+def missing(limit, newest=False):
+    """The customers who still have no email stored (always N of them): highest spenders first, or with newest=True
+    the most recent buyers first (their emails are the easiest to find on Etsy's first Orders pages)."""
     init_tables()
     groups, person_has_email = {}, set()
     with closing(sqlite3.connect(sync.DB_PATH)) as conn:
@@ -163,7 +165,8 @@ def missing(limit):
         if uid in have_buyer or str(receipt) in have_receipt:
             g["email"] = True
             person_has_email.add(person)  # same name and postcode on another Etsy account counts too
-    ranked = sorted((g for g in groups.values() if g["name"].lower() != "me"), key=lambda g: -g["spent"])
+    ranked = sorted((g for g in groups.values() if g["name"].lower() != "me"),
+                    key=(lambda g: (g["last"], g["spent"])) if newest else (lambda g: g["spent"]), reverse=True)
     for g in ranked:
         g["email"] = g["email"] or g["person"] in person_has_email
     inactive = sum(1 for g in ranked if g["inactive"] and not g["email"])
@@ -171,7 +174,7 @@ def missing(limit):
     done = sum(1 for g in ranked if g["email"])
     todo = [g for g in ranked if not g["email"]][:limit]
     print(f"{done} customers already have an email; {inactive} have an inactive email on Etsy (skipped). "
-          f"Next {len(todo)} by spend without one:")
+          f"Next {len(todo)} {'newest' if newest else 'by spend'} without one:")
     print("Search each name in Etsy Orders (set to All) with the extension on and email_server.py running:")
     print(f"{'Spent':>10}{'Orders':>7}  {'Last order':<11}{'Etsy buyer id':<14}Name")
     for g in todo:
@@ -183,11 +186,13 @@ def main():
     parser.add_argument("--stats", action="store_true", help="Show how many emails are stored and exit.")
     parser.add_argument("--missing", nargs="?", type=int, const=25, metavar="N",
                         help="List the next N highest-spending customers (default 25) who still have no email, then exit.")
+    parser.add_argument("--newest", action="store_true",
+                        help="With --missing: list the most recent buyers first instead of the biggest spenders.")
     args = parser.parse_args()
     if args.stats:
         return stats()
     if args.missing:
-        return missing(args.missing)
+        return missing(args.missing, args.newest)
     init_tables()
     server = HTTPServer((HOST, PORT), Handler)
     print(f"Listening on http://{HOST}:{PORT} (this PC only). Open your Etsy Orders pages; press Ctrl+C to stop.")

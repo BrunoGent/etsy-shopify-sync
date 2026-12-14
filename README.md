@@ -231,6 +231,7 @@ With **no options at all**, `python sync.py` only syncs tracking (Shopify → Et
 | *(none)* | Starts the listener and keeps running; close its window or press Ctrl+C to stop. |
 | `--stats` | Shows how many emails are stored, then stops. |
 | `--missing [N]` | Lists the next N (default 25) highest-spending buyers with no email yet, then stops. |
+| `--newest` | With `--missing`: list the most recent buyers first instead of the biggest spenders. |
 
 **`backfill_customer_emails.py`** adds captured emails to the Shopify customers of orders that are already dispatched (the daily run only fills open orders).
 
