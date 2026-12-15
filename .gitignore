@@ -34,3 +34,4 @@ email_collector/listener.pid
 
 # Activity report workbooks (totals only, but not for a public repo)
 reports/
+sync.lock

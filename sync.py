@@ -2241,6 +2241,61 @@ def backup_database():
 # MAIN CLI ENTRYPOINT
 # =====================================================================
 
+LOCK_PATH = os.path.join(BASE_DIR, "sync.lock")
+LOCK_MAX_AGE = 3 * 3600      # a lock older than this is treated as left over from a crash
+
+
+def _process_alive(pid):
+    """True if a process with this id is running (Windows and others). Never signals the process."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))   # PROCESS_QUERY_LIMITED_INFORMATION
+            if not handle:
+                return False
+            code = ctypes.c_ulong()
+            ok = ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            ctypes.windll.kernel32.CloseHandle(handle)
+            return bool(ok) and code.value == 259          # STILL_ACTIVE
+        os.kill(int(pid), 0)
+        return True
+    except Exception:
+        return False
+
+
+def acquire_run_lock():
+    """Only one sync that changes things may run at a time (a manual run beside the 08:00 one could import
+    the same order twice). Returns None when we hold the lock, else a message saying who has it."""
+    for _ in range(2):
+        try:
+            fd = os.open(LOCK_PATH, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            with os.fdopen(fd, "w") as f:
+                f.write(f"{os.getpid()} {datetime.now().isoformat(timespec='seconds')}")
+            return None
+        except FileExistsError:
+            try:
+                pid, started = open(LOCK_PATH, encoding="utf-8").read().split()[:2]
+                age = time.time() - os.path.getmtime(LOCK_PATH)
+                if _process_alive(pid) and age < LOCK_MAX_AGE:
+                    return f"Another sync is already running (started {started[11:16]}). Wait for it to finish, then try again."
+            except Exception:
+                pass
+            try:
+                os.remove(LOCK_PATH)           # left over from a crash: take it over
+            except OSError:
+                return "Another sync seems to be running. Wait for it to finish, then try again."
+    return "Could not take the sync lock. Try again in a minute."
+
+
+def release_run_lock():
+    try:
+        pid = open(LOCK_PATH, encoding="utf-8").read().split()[0]
+        if pid == str(os.getpid()):
+            os.remove(LOCK_PATH)
+    except Exception:
+        pass
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Etsy <-> Shopify Order & Tracking Sync.")
     parser.add_argument("--dry-run", action="store_true", help="Preview actions without creating orders, pushing tracking, or writing to orders.db.")
@@ -2260,6 +2315,13 @@ def main(argv=None):
     parser.add_argument("--channel-full", action="store_true",
                         help="Re-read every eBay/web order Shopify will return (last 60 days) instead of only recent changes.")
     args = parser.parse_args(argv)
+
+    locked = not args.dry_run
+    if locked:
+        busy = acquire_run_lock()
+        if busy:
+            print(f"[!] {busy}")
+            sys.exit(3)
 
     console = sys.stdout
     logfile = start_run_log(sys.argv[1:] if argv is None else argv)
@@ -2300,6 +2362,8 @@ def main(argv=None):
     finally:
         sys.stdout = console
         logfile.close()
+        if locked:
+            release_run_lock()
 
 
 if __name__ == "__main__":
