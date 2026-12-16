@@ -202,16 +202,14 @@ def main(argv=None):
     added, failed, log = 0, [], []
     for n, (uid, b) in enumerate(todo, 1):
         cid, note = create(b)
+        who = f"{b.get('name')}, {b.get('city', '')}".rstrip(", ")
         if cid:
             added += 1
             log.append({"buyer_id": uid, "shopify_customer": cid, "note": note})
-            if note:
-                print(f"  {b.get('name')}: {note}")
+            print(f"  {n}/{len(todo)} added {who}" + (f" ({note})" if note else ""), flush=True)
         else:
             failed.append((b.get("name"), note))
-            print(f"  FAILED {b.get('name')}: {note}")
-        if n % 50 == 0:
-            print(f"  ...{n} of {len(todo)}")
+            print(f"  {n}/{len(todo)} FAILED {who}: {note}", flush=True)
         time.sleep(0.25)
     os.makedirs("logs", exist_ok=True)
     path = os.path.join("logs", f"etsy_customers_added_{datetime.now():%Y%m%d_%H%M%S}.json")
